@@ -23,18 +23,39 @@ def check_xray_blockers() -> None:
     assert not leaked, leaked
 
 
+FIXED_PYTHON_RPMS = {
+    "python3": "3.9.25-16.el9_9",
+    "python3-libs": "3.9.25-16.el9_9",
+    "python3.12": "3.12.16-2.el9_9",
+    "python3.12-libs": "3.12.16-2.el9_9",
+    "python3.12-devel": "3.12.16-2.el9_9",
+}
+FIXED_PIP = "26.2.2"
+OLD_PIP_WHEELS = ("pip-24.2-*.whl", "pip-26.0.1-*.whl")
+
+
 def check_system_python() -> None:
-    """Require python3 3.9.25-16.el9_9, the fix for CVE-2026-115557."""
-    completed = subprocess.run(
-        ["rpm", "-q", "python3", "python3-libs"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert completed.returncode == 0, completed.stderr.strip()
-    installed = [line for line in completed.stdout.splitlines() if line]
-    stale = [line for line in installed if "3.9.25-16.el9_9" not in line]
-    assert installed and not stale, installed
+    """Require the Python RPMs that fix CVE-2026-115557."""
+    for package, evr in FIXED_PYTHON_RPMS.items():
+        completed = subprocess.run(
+            ["rpm", "-q", "--qf", "%{VERSION}-%{RELEASE}", package],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert completed.returncode == 0, completed.stderr.strip()
+        assert completed.stdout == evr, (package, completed.stdout, evr)
+
+
+def check_pip() -> None:
+    """Require pip 26.2.2 or later and no pip wheel with CVE-2026-133949."""
+    version = distribution("pip").version
+    assert tuple(int(part) for part in version.split(".")[:3]) >= (26, 2, 2), version
+    leaked: list[Path] = []
+    for root in (Path("/opt"), Path("/src"), Path("/usr/share")):
+        for pattern in OLD_PIP_WHEELS:
+            leaked.extend(root.rglob(pattern))
+    assert not leaked, leaked
 
 
 def main() -> None:
@@ -48,6 +69,7 @@ def main() -> None:
         assert actual == expected, relative
     check_xray_blockers()
     check_system_python()
+    check_pip()
     print(
         json.dumps(
             {
