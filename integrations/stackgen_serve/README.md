@@ -18,11 +18,21 @@ CPU execution, not GPU/CUDA. Runtime installation is offline with `--no-deps`.
 Wheel dependencies stay at the base image versions. Do not install an overlapping legacy
 `docling` distribution alongside `docling-slim`.
 
-The build installs pinned AlmaLinux `python3` and `python3-libs` 3.9.25-16.el9_9
-before the filesystem copy. That is the build Xray names for CVE-2026-115557
-(RHSA-2026:98533). The CentOS Stream mirror used by the base image still has
-3.9.25-10.el9. `dnf` and `rpm` keep system Python 3.9. The application stays
-on Python 3.12. No other base package is upgraded.
+The build installs pinned AlmaLinux RPMs before the filesystem copy. They fix
+CVE-2026-115557. `python3` and `python3-libs` become 3.9.25-16.el9_9
+(RHSA-2026:98533). `python3.12`, `python3.12-libs` and `python3.12-devel` become
+3.12.16-2.el9_9 (RHBA-2026:99648). The CentOS Stream mirror used by the base
+image still has the older builds. `dnf` and `rpm` keep system Python 3.9. The
+application stays on Python 3.12. No other base package is upgraded.
+`fetch-python3-rpms.sh` downloads the RPMs and the wheels below before the
+offline build and checks every sha256 in `python3-rpms.txt` and
+`python-wheels.txt`.
+
+The base has pip 24.2 and virtualenv 21.14.13, which embeds pip 26.0.1. Both pip
+versions carry CVE-2026-133949 (fixed in pip 26.2.2). The build installs pip
+26.2.2 and virtualenv 21.16.0 (embeds pip 26.3) from pinned wheels. It also
+deletes the pip 24.2 wheel at `/src/root/opt/wheels`. Nothing in the image
+requires virtualenv. The system `python3.12-pip` RPM stays at 23.2.1.
 
 The build removes the base `rsync` package (RHSA-2026:67462). No package needs
 it. Only the unused Ray autoscaler calls it. The build also deletes
@@ -31,8 +41,8 @@ keys in that module as secrets. Xray reads every layer, so a delete in a later
 layer still leaves the file in the base layer. The final stage copies the
 merged filesystem onto a new image. The published image has that filesystem
 and no base layers. Image tests fail if `rsync` or `testing_utils` is present,
-if system `python3` or `python3-libs` is not 3.9.25-16.el9_9,
-if the image has more than two layers, or if the runtime configuration differs
+if a Python RPM above is not at its fixed build, if pip is older than 26.2.2
+or an old pip wheel remains, if the image has more than two layers, or if the runtime configuration differs
 from the base image.
 
 The launcher enables the exporter before Serve imports. An importable factory
@@ -125,7 +135,8 @@ this. Publishing does not deploy or update downstream deployment image reference
 
 Remote CI runs native AMD64 and ARM64 tests before each `main` publication.
 Those tests check this image. They are not an Xray approval. The published
-image contains system `python3` and `python3-libs` 3.9.25-16.el9_9. `dnf` and
-`rpm` need system Python 3.9. The application stays on Python 3.12.
+image contains system `python3` and `python3-libs` 3.9.25-16.el9_9, `python3.12`
+packages 3.12.16-2.el9_9, pip 26.2.2, and virtualenv 21.16.0. `dnf` and `rpm`
+need system Python 3.9. The application stays on Python 3.12.
 Production registry access, concurrent large uploads, and upload-through-search
 acceptance remain required.

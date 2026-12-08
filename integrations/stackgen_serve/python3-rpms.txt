@@ -1,7 +1,19 @@
-# AlmaLinux rebuild of RHSA-2026:98533. Fixes CVE-2026-115557.
-# The CentOS Stream mirror used by the base image still has 3.9.25-10.el9.
-# Xray names the fixed build 3.9.25-16.el9_9. Install both packages together.
+# AlmaLinux rebuilds of RHEL 9 updates. The CentOS Stream mirror used by the
+# base image does not have these builds yet.
+#
+# python3, python3-libs 3.9.25-16.el9_9 (RHSA-2026:98533) fix CVE-2026-115557 in
+# system Python 3.9. dnf and rpm run on it. Install both together.
+#
+# python3.12, python3.12-libs, python3.12-devel 3.12.16-2.el9_9 (RHBA-2026:99648)
+# fix CVE-2026-115557 in the interpreter the application runs on. Install all
+# three together. python3.12-devel requires the same build as python3.12.
 amd64 python3-3.9.25-16.el9_9.x86_64.rpm 36279036c5872a9f1c25d01b95054c4c825fc3df0e77189948269c61160fe777 https://repo.almalinux.org/almalinux/9/BaseOS/x86_64/os/Packages/python3-3.9.25-16.el9_9.x86_64.rpm
 amd64 python3-libs-3.9.25-16.el9_9.x86_64.rpm 651d7828d7a2cb1c84c3a887df5a847dfdb67754f381055d25c5bf8ccac477b4 https://repo.almalinux.org/almalinux/9/BaseOS/x86_64/os/Packages/python3-libs-3.9.25-16.el9_9.x86_64.rpm
+amd64 python3.12-3.12.16-2.el9_9.x86_64.rpm 95dc53108184ceeac66d634cb3bab0922f5fbd1ff6995862f5515924f04fe2ca https://repo.almalinux.org/almalinux/9/AppStream/x86_64/os/Packages/python3.12-3.12.16-2.el9_9.x86_64.rpm
+amd64 python3.12-libs-3.12.16-2.el9_9.x86_64.rpm 395b40b21c5838b2ce1283fbac7fa9bac84123eba4eace9b3bea9e1d2fe3aa7d https://repo.almalinux.org/almalinux/9/AppStream/x86_64/os/Packages/python3.12-libs-3.12.16-2.el9_9.x86_64.rpm
+amd64 python3.12-devel-3.12.16-2.el9_9.x86_64.rpm 1f743cd1b224c89136a2134caf85def6b09d458935cf2b41d95d5b756d270a65 https://repo.almalinux.org/almalinux/9/AppStream/x86_64/os/Packages/python3.12-devel-3.12.16-2.el9_9.x86_64.rpm
 arm64 python3-3.9.25-16.el9_9.aarch64.rpm b88a35b89bb3c0b5f2287b9c99a75bfabb12e257bb294a2177d34b57bb0d8eee https://repo.almalinux.org/almalinux/9/BaseOS/aarch64/os/Packages/python3-3.9.25-16.el9_9.aarch64.rpm
 arm64 python3-libs-3.9.25-16.el9_9.aarch64.rpm fb859e0fd1859ea727c63d72c1aa399cb0154fc6cacfa58920e38ecc51e6d64a https://repo.almalinux.org/almalinux/9/BaseOS/aarch64/os/Packages/python3-libs-3.9.25-16.el9_9.aarch64.rpm
+arm64 python3.12-3.12.16-2.el9_9.aarch64.rpm 81d421b7a11ff98cc085f1c6db935ebc068125354769fd5996d963cdd20c00b2 https://repo.almalinux.org/almalinux/9/AppStream/aarch64/os/Packages/python3.12-3.12.16-2.el9_9.aarch64.rpm
+arm64 python3.12-libs-3.12.16-2.el9_9.aarch64.rpm b95488a382c6938ff6ada6c09439713b53a0e67eeb4cca9474576f4cb30b538a https://repo.almalinux.org/almalinux/9/AppStream/aarch64/os/Packages/python3.12-libs-3.12.16-2.el9_9.aarch64.rpm
+arm64 python3.12-devel-3.12.16-2.el9_9.aarch64.rpm 02d0cb1cf09bf2f480cc552de3cdc933ccfc927b82f77a88b028e6a8d19fb5ba https://repo.almalinux.org/almalinux/9/AppStream/aarch64/os/Packages/python3.12-devel-3.12.16-2.el9_9.aarch64.rpm
