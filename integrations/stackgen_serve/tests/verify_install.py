@@ -5,7 +5,7 @@ import json
 import shutil
 import subprocess
 import sys
-from importlib.metadata import distribution
+from importlib.metadata import distribution, distributions
 from importlib.util import find_spec
 from pathlib import Path
 
@@ -58,6 +58,28 @@ def check_pip() -> None:
     assert not leaked, leaked
 
 
+def check_brotli_fix() -> None:
+    """Require the patched decoder builds from the pinned base image."""
+    installed = {
+        (dist.metadata["Name"].lower(), dist.version) for dist in distributions()
+    }
+    assert {version for name, version in installed if name == "pyarrow"} == {"26.0.1"}
+    assert not ({name for name, _ in installed} & {"brotli", "brotlicffi"})
+    packages = subprocess.check_output(
+        [
+            "rpm",
+            "-q",
+            "--qf",
+            "%{VERSION}-%{RELEASE}\\n",
+            "brotli",
+            "libbrotli",
+            "brotli-devel",
+        ],
+        text=True,
+    ).splitlines()
+    assert packages == ["1.0.9-11.el9"] * 3, packages
+
+
 def main() -> None:
     manifest = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     installed = distribution(manifest["distribution"])
@@ -70,6 +92,7 @@ def main() -> None:
     check_xray_blockers()
     check_system_python()
     check_pip()
+    check_brotli_fix()
     print(
         json.dumps(
             {
