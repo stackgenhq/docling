@@ -23,6 +23,7 @@ from docling.datamodel.base_models import (
     VlmStopReason,
 )
 from docling.models.utils.generation_utils import GenerationStopper
+from docling.utils.stop_reason import normalize_stop_reason
 
 _log = logging.getLogger(__name__)
 
@@ -127,11 +128,7 @@ def _extract_generated_text(message: OpenAiChatMessage) -> str:
 def _map_stop_reason(finish_reason: str | None) -> VlmStopReason:
     if finish_reason == "content_filter":
         _log.warning("API response was filtered due to content safety policy.")
-        return VlmStopReason.CONTENT_FILTERED
-    elif finish_reason == "length":
-        return VlmStopReason.LENGTH
-    else:
-        return VlmStopReason.END_OF_SEQUENCE
+    return normalize_stop_reason(finish_reason)
 
 
 def _extract_response_value(response_payload: Any, key: str | None) -> Any | None:
@@ -198,6 +195,23 @@ def _resolve_usage_response_key(
     return usage_response_key
 
 
+def _apply_response_prefix(
+    messages: list[dict[str, Any]],
+    params: dict[str, Any],
+    response_prefix: str | None,
+) -> None:
+    """Make the server continue a partial assistant turn instead of opening one.
+
+    Uses vLLM's OpenAI-compatible chat extension (`continue_final_message`); the
+    server returns only the continuation, so the caller re-attaches the prefix.
+    """
+    if not response_prefix:
+        return
+    messages.append({"role": "assistant", "content": response_prefix})
+    params.setdefault("add_generation_prompt", False)
+    params.setdefault("continue_final_message", True)
+
+
 def api_image_request(
     image: Image.Image,
     prompt: str,
@@ -207,6 +221,7 @@ def api_image_request(
     *,
     usage_response_key: str | None = "usage",
     token_extract_key: str | None = None,
+    response_prefix: str | None = None,
     **params,
 ) -> ApiImageRequestResult:
     img_io = BytesIO()
@@ -243,6 +258,7 @@ def api_image_request(
                 }
             ]
 
+            _apply_response_prefix(messages, params, response_prefix)
             payload = {
                 "messages": messages,
                 **params,
@@ -311,6 +327,7 @@ def api_image_request_streaming(
     generation_stoppers: list[GenerationStopper] = [],
     usage_response_key: str | None = "usage",
     token_extract_key: str | None = None,
+    response_prefix: str | None = None,
     **params,
 ) -> ApiImageStreamingRequestResult:
     """
@@ -348,6 +365,7 @@ def api_image_request_streaming(
                 }
             ]
 
+            _apply_response_prefix(messages, params, response_prefix)
             payload = {
                 "messages": messages,
                 "stream": True,  # <-- critical for SSE streaming
@@ -475,6 +493,8 @@ def api_image_request_streaming(
                                     # closing the connection when we exit the 'with' block.
                                     # vLLM/OpenAI-compatible servers will detect the client
                                     # disconnect and abort the request server-side.
+                                    if stopper.is_valid_end():
+                                        return _result(VlmStopReason.END_OF_SEQUENCE)
                                     return _result(VlmStopReason.STOP_SEQUENCE)
 
                     return _result(_map_stop_reason(finish_reason))

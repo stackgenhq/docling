@@ -19,7 +19,9 @@ integrations/stackgen_serve/wheels/
 *.dclg
 !tests/data/latex/groundtruth/*.dclg
 *.xml
+!tests/data/xbrl/**/*.xml
 *.zip
+!tests/data/xbrl/**/*.zip
 \#*\#
 /.emacs.desktop
 /.emacs.desktop.lock
@@ -456,3 +458,6 @@ pip-selfcheck.json
 
 # AI agents
 **/.bob/
+
+# Local ASR model validation output
+/asr-validation/
