@@ -1,12 +1,11 @@
 # Build the wheels from this checkout before building with the repository root context.
 # CPU execution only. Use the upstream CPU variant instead of CUDA dependencies.
-FROM ghcr.io/docling-project/docling-serve-cpu:v1.38.2@sha256:7a480a1604fa3b42efeddc7db9527690d9f9bc903226136013e2bfe6b1a4dfb0 AS cleaned
-# The base image repository still has python3 3.9.25-10.el9 and python3.12
-# 3.12.15-1.el9 (CVE-2026-115557). Xray names the fixes 3.9.25-16.el9_9 and
-# 3.12.16-2.el9_9. AlmaLinux publishes those builds.
+FROM ghcr.io/docling-project/docling-serve-cpu:v1.41.0@sha256:01150ae379e663bfd8667a499d056f0ec6464fc2952c5ca01f7af58216239453 AS cleaned
+# Keep the exact Python RPM builds previously verified with Xray for
+# CVE-2026-115557. The base ships CentOS Stream builds with different release IDs.
 # Install the pinned RPMs before the filesystem copy. dnf and rpm need Python 3.9.
 # The application runs on Python 3.12. Do not upgrade any other package.
-# The base has pip 24.2 and virtualenv 21.14.13 (embeds pip 26.0.1), which carry
+# The base has pip 24.2 and virtualenv 21.15.14 (embeds pip 26.0.1), which carry
 # CVE-2026-133949. Install the pinned pip and virtualenv wheels offline.
 # The base ships a vulnerable rsync (RHSA-2026:67462) and no package requires it.
 # Only the unused Ray autoscaler calls it. Remove it offline.
@@ -110,7 +109,7 @@ RUN python -c "from importlib.metadata import distributions; assert 'docling' no
 # Xray reads every layer. A delete in this image does not rewrite the base layer.
 # Copy the merged filesystem so the published layers do not contain those files.
 # Scratch does not keep the base config. These values match docling-serve-cpu
-# v1.38.2 on amd64 and arm64, including ARCH=x86_64. base-runtime.json records
+# v1.41.0 on amd64 and arm64, including ARCH=x86_64. base-runtime.json records
 # them. The image test compares the built image to that file. Update both when
 # the base digest changes.
 FROM scratch

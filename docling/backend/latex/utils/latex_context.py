@@ -51,6 +51,19 @@ def _build_context_db() -> Any:
         environments=[EnvironmentSpec("thebibliography", "{")],
         prepend=True,
     )
+    # pylatexenc does not know hyperref's \href[options]{URL}{text}, so its two
+    # arguments would stay in the body and be read as text glued together.
+    db.add_context_category(
+        "docling-links",
+        macros=[MacroSpec("href", "[{{")],
+        prepend=True,
+    )
+    # Consume \tabularnewline's optional star and length so they do not enter cells.
+    db.add_context_category(
+        "docling-tabularnewline",
+        macros=[MacroSpec("tabularnewline", "*[")],
+        prepend=True,
+    )
     return db
 
 

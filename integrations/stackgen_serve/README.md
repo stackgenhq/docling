@@ -13,7 +13,7 @@ and output still use memory; this is not protection against all OOM failures.
 
 This repository owns the exporter and Serve startup adapter. The image installs
 both wheels built from this checkout. It uses the digest-pinned upstream
-`docling-serve-cpu` base: Serve 1.38.2, Core 2.104.0 and Jobkit 3.9.1. It supports
+`docling-serve-cpu` base: Serve 1.41.0, Core 2.108.0 and Jobkit 3.10.0. It supports
 CPU execution, not GPU/CUDA. Runtime installation is offline with `--no-deps`.
 Wheel dependencies stay at the base image versions. Do not install an overlapping legacy
 `docling` distribution alongside `docling-slim`.
@@ -21,14 +21,14 @@ Wheel dependencies stay at the base image versions. Do not install an overlappin
 The build installs pinned AlmaLinux RPMs before the filesystem copy. They fix
 CVE-2026-115557. `python3` and `python3-libs` become 3.9.25-16.el9_9
 (RHSA-2026:98533). `python3.12`, `python3.12-libs` and `python3.12-devel` become
-3.12.16-2.el9_9 (RHBA-2026:99648). The CentOS Stream mirror used by the base
-image still has the older builds. `dnf` and `rpm` keep system Python 3.9. The
+3.12.16-2.el9_9 (RHBA-2026:99648). These are the exact builds verified with Xray;
+the CentOS Stream base uses different release IDs. `dnf` and `rpm` keep system Python 3.9. The
 application stays on Python 3.12. No other base package is upgraded.
 `fetch-python3-rpms.sh` downloads the RPMs and the wheels below before the
 offline build and checks every sha256 in `python3-rpms.txt` and
 `python-wheels.txt`.
 
-The base has pip 24.2 and virtualenv 21.14.13, which embeds pip 26.0.1. Both pip
+The base has pip 24.2 and virtualenv 21.15.14, which embeds pip 26.0.1. Both pip
 versions carry CVE-2026-133949 (fixed in pip 26.2.2). The build installs pip
 26.2.2 and virtualenv 21.16.0 (embeds pip 26.3) from pinned wheels. It also
 deletes the pip 24.2 wheel at `/src/root/opt/wheels`. Nothing in the image
@@ -50,6 +50,10 @@ also enables it in spawned workers and reload children. Importing the adapter
 alone does not change SDK behavior. Explicit table serializers override its
 default. The adapter uses private Core helpers for annotations and caption
 placement; update the regression tests before changing the pinned runtime.
+
+The base fixes CVE-2026-111497 with PyArrow 26.0.1 and Brotli RPMs
+1.0.9-11.el9 on both architectures. It does not ship a standalone Python
+Brotli package. Image tests check these conditions after the fork is installed.
 
 ## Local validation
 
