@@ -39,9 +39,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: astral-sh/setup-uv@v7
@@ -53,6 +57,13 @@ jobs:
         run: sh integrations/stackgen_serve/build.sh
       - name: Verify fork, unit tests, HTTP default, workers and reload
         run: sh integrations/stackgen_serve/test-image.sh
+      - name: Save the tested Pillow wheel
+        uses: actions/upload-artifact@v4
+        with:
+          name: pillow-${{ matrix.arch }}
+          path: integrations/stackgen_serve/pillow-wheels/${{ matrix.arch }}/
+          if-no-files-found: error
+          retention-days: 7
 
   publish:
     needs: image-test
@@ -80,8 +91,19 @@ jobs:
         run: |
           uv build --wheel --build-constraints integrations/stackgen_serve/build-constraints.txt --out-dir integrations/stackgen_serve/dist
           uv build --wheel --build-constraints integrations/stackgen_serve/build-constraints.txt integrations/stackgen_serve --out-dir integrations/stackgen_serve/dist
-      - name: Fetch fixed system Python RPMs and pip wheels
-        run: sh integrations/stackgen_serve/fetch-python3-rpms.sh amd64 arm64
+      - name: Fetch fixed pip wheel
+        run: sh integrations/stackgen_serve/fetch-pip.sh
+      - name: Download both tested Pillow wheels
+        uses: actions/download-artifact@v4
+        with:
+          pattern: pillow-*
+          path: ${{ runner.temp }}/pillow
+      - name: Stage Pillow wheels for publication
+        run: |
+          for arch in amd64 arm64; do
+            mkdir -p "integrations/stackgen_serve/pillow-wheels/$arch"
+            cp "$RUNNER_TEMP/pillow/pillow-$arch/"* "integrations/stackgen_serve/pillow-wheels/$arch/"
+          done
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3

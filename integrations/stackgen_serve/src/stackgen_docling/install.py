@@ -24,9 +24,9 @@ def install() -> None:
     An explicit table_serializer passed by a caller still overrides the default.
     """
     expected = {
-        "docling-core": "2.108.0",
-        "docling-serve": "1.41.0",
-        "docling-jobkit": "3.10.0",
+        "docling-core": "2.110.0",
+        "docling-serve": "1.42.0",
+        "docling-jobkit": "3.10.1",
     }
     for distribution, pinned in expected.items():
         installed = version(distribution)

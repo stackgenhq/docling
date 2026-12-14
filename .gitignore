@@ -6,7 +6,7 @@ ds_convert_models/
 /latex-failures/
 /latex-success/
 output/
-integrations/stackgen_serve/rpms/
+integrations/stackgen_serve/pillow-wheels/
 integrations/stackgen_serve/wheels/
 
 # Created by https://www.toptal.com/developers/gitignore/api/python,macos,virtualenv,pycharm,visualstudiocode,emacs,vim,jupyternotebooks
