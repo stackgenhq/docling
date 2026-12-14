@@ -13,37 +13,29 @@ and output still use memory; this is not protection against all OOM failures.
 
 This repository owns the exporter and Serve startup adapter. The image installs
 both wheels built from this checkout. It uses the digest-pinned upstream
-`docling-serve-cpu` base: Serve 1.41.0, Core 2.108.0 and Jobkit 3.10.0. It supports
-CPU execution, not GPU/CUDA. Runtime installation is offline with `--no-deps`.
-Wheel dependencies stay at the base image versions. Do not install an overlapping legacy
-`docling` distribution alongside `docling-slim`.
+`docling-serve-cpu` base: Serve 1.42.0, Core 2.110.0 and Jobkit 3.10.1.
+It supports CPU execution, not GPU/CUDA. The base uses CentOS Stream 10
+and Python 3.14. On AMD64 it requires x86-64-v3. Check deployment node
+compatibility before rollout.
 
-The build installs pinned AlmaLinux RPMs before the filesystem copy. They fix
-CVE-2026-115557. `python3` and `python3-libs` become 3.9.25-16.el9_9
-(RHSA-2026:98533). `python3.12`, `python3.12-libs` and `python3.12-devel` become
-3.12.16-2.el9_9 (RHBA-2026:99648). These are the exact builds verified with Xray;
-the CentOS Stream base uses different release IDs. `dnf` and `rpm` keep system Python 3.9. The
-application stays on Python 3.12. No other base package is upgraded.
-`fetch-python3-rpms.sh` downloads the RPMs and the wheels below before the
-offline build and checks every sha256 in `python3-rpms.txt` and
-`python-wheels.txt`.
+The EL10 Python RPMs include the CVE-2026-115557 fix. The build installs a
+checksum-pinned pip 26.2.2 wheel for CVE-2026-133949 and removes the unused
+pip 24.2 seed from the base. The RPM-managed ensurepip seed does not bundle
+a CA file. The upstream virtualenv already embeds pip 26.3.
 
-The base has pip 24.2 and virtualenv 21.15.14, which embeds pip 26.0.1. Both pip
-versions carry CVE-2026-133949 (fixed in pip 26.2.2). The build installs pip
-26.2.2 and virtualenv 21.16.0 (embeds pip 26.3) from pinned wheels. It also
-deletes the pip 24.2 wheel at `/src/root/opt/wheels`. Nothing in the image
-requires virtualenv. The system `python3.12-pip` RPM stays at 23.2.1.
+The base does not ship Node.js, rsync, a system Brotli RPM, or a standalone
+Python Brotli package. PyArrow 26.0.1 includes the Brotli fix, but upstream
+Pillow 13.0.0 still bundles Brotli 1.2.0. Build Pillow 13.0.0 with Brotli
+1.2.1 using [Pillow’s merged dependency bump](https://github.com/python-pillow/Pillow/pull/10340).
+The final build installs its native, checksum-verified wheel offline with
+`--no-deps`, alongside the two wheels from this checkout. Remove the backport
+and wheel build once official fixed wheels are in use. Keep the check for
+the decoder the image ships and loads.
 
-The build removes the base `rsync` package (RHSA-2026:67462). No package needs
-it. Only the unused Ray autoscaler calls it. The build also deletes
-`transformers` `testing_utils.py` and its bytecode. Xray reports the example
-keys in that module as secrets. Xray reads every layer, so a delete in a later
-layer still leaves the file in the base layer. The final stage copies the
-merged filesystem onto a new image. The published image has that filesystem
-and no base layers. Image tests fail if `rsync` or `testing_utils` is present,
-if a Python RPM above is not at its fixed build, if pip is older than 26.2.2
-or an old pip wheel remains, if the image has more than two layers, or if the runtime configuration differs
-from the base image.
+The build removes `transformers/testing_utils.py` and its bytecode because
+Xray reports the example keys. The final stage copies the cleaned filesystem
+without the base layers. Image tests verify the removed files, fixed runtimes,
+and the base image configuration preserved in `base-runtime.json`.
 
 The launcher enables the exporter before Serve imports. An importable factory
 also enables it in spawned workers and reload children. Importing the adapter
@@ -51,13 +43,11 @@ alone does not change SDK behavior. Explicit table serializers override its
 default. The adapter uses private Core helpers for annotations and caption
 placement; update the regression tests before changing the pinned runtime.
 
-The base fixes CVE-2026-111497 with PyArrow 26.0.1 and Brotli RPMs
-1.0.9-11.el9 on both architectures. It does not ship a standalone Python
-Brotli package. Image tests check these conditions after the fork is installed.
-
 ## Local validation
 
-Run from the repository root with Python 3.11+, uv and Docker:
+Run from the repository root with Python 3.11+, uv and Docker on a native
+AMD64 or ARM64 host. The native Pillow wheel is built if missing. To rebuild
+it explicitly, run `sh integrations/stackgen_serve/build-pillow.sh` first:
 
 ```sh
 sh integrations/stackgen_serve/build.sh
@@ -94,9 +84,9 @@ These checks do not establish PDF model behavior or upload-to-search acceptance.
 
 `stackgen-serve.yml` tests native AMD64 and ARM64 images on pull requests,
 relevant `main` pushes and release tags. Publication starts only after both test
-jobs pass. It rebuilds wheels from the tested revision with the same pinned base
-and build constraints; it does not promote the local test image IDs. PRs cannot
-publish.
+jobs pass. It reuses the tested Pillow wheels, then rebuilds the StackGen
+wheels from the same revision and build constraints. It does not promote the
+local test image IDs. PRs cannot publish.
 
 | Trigger | Image tags |
 | --- | --- |
@@ -138,9 +128,6 @@ and alias jobs. Organisation package policy and native runner access must permit
 this. Publishing does not deploy or update downstream deployment image references.
 
 Remote CI runs native AMD64 and ARM64 tests before each `main` publication.
-Those tests check this image. They are not an Xray approval. The published
-image contains system `python3` and `python3-libs` 3.9.25-16.el9_9, `python3.12`
-packages 3.12.16-2.el9_9, pip 26.2.2, and virtualenv 21.16.0. `dnf` and `rpm`
-need system Python 3.9. The application stays on Python 3.12.
+Those tests check this image. They are not an Aikido or Xray approval.
 Production registry access, concurrent large uploads, and upload-through-search
 acceptance remain required.

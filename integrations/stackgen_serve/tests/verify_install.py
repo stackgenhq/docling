@@ -8,6 +8,9 @@ import sys
 from importlib.metadata import distribution, distributions
 from importlib.util import find_spec
 from pathlib import Path
+from zipfile import ZipFile
+
+from PIL import ImageFont
 
 
 def check_xray_blockers() -> None:
@@ -24,11 +27,8 @@ def check_xray_blockers() -> None:
 
 
 FIXED_PYTHON_RPMS = {
-    "python3": "3.9.25-16.el9_9",
-    "python3-libs": "3.9.25-16.el9_9",
-    "python3.12": "3.12.16-2.el9_9",
-    "python3.12-libs": "3.12.16-2.el9_9",
-    "python3.12-devel": "3.12.16-2.el9_9",
+    "python3.14": "3.14.10-1.el10",
+    "python3.14-libs": "3.14.10-1.el10",
 }
 FIXED_PIP = "26.2.2"
 OLD_PIP_WHEELS = ("pip-24.2-*.whl", "pip-26.0.1-*.whl")
@@ -56,28 +56,32 @@ def check_pip() -> None:
         for pattern in OLD_PIP_WHEELS:
             leaked.extend(root.rglob(pattern))
     assert not leaked, leaked
+    [seed] = Path("/usr/share/python3.14-wheels").glob("pip-*.whl")
+    with ZipFile(seed) as wheel:
+        assert not any(name.endswith("/cacert.pem") for name in wheel.namelist()), seed
 
 
 def check_brotli_fix() -> None:
-    """Require the patched decoder builds from the pinned base image."""
+    """Check the decoder Pillow loads and reject old copies in the base."""
     installed = {
         (dist.metadata["Name"].lower(), dist.version) for dist in distributions()
     }
     assert {version for name, version in installed if name == "pyarrow"} == {"26.0.1"}
     assert not ({name for name, _ in installed} & {"brotli", "brotlicffi"})
-    packages = subprocess.check_output(
-        [
-            "rpm",
-            "-q",
-            "--qf",
-            "%{VERSION}-%{RELEASE}\\n",
-            "brotli",
-            "libbrotli",
-            "brotli-devel",
-        ],
-        text=True,
-    ).splitlines()
-    assert packages == ["1.0.9-11.el9"] * 3, packages
+    packages = subprocess.check_output(["rpm", "-qa", "--qf", "%{NAME}\n"], text=True)
+    assert not any(
+        name.startswith(("nodejs", "brotli", "libbrotli"))
+        for name in packages.splitlines()
+    ), "Unexpected Node.js or Brotli RPM in the minimal image"
+    assert shutil.which("node") is None, "Node.js is installed"
+    libs = Path(distribution("pillow").locate_file("pillow.libs"))
+    for library in ("libbrotlicommon", "libbrotlidec"):
+        [bundled] = libs.glob(f"{library}*.so.*")
+        assert bundled.name.endswith(".so.1.2.1"), bundled
+    assert ImageFont.load_default(size=12).getmask("Brotli smoke").getbbox()
+    loaded = Path("/proc/self/maps").read_text(encoding="utf-8").splitlines()
+    paths = {line.split()[-1] for line in loaded if "/libbrotli" in line}
+    assert len(paths) == 2 and all(path.endswith(".so.1.2.1") for path in paths), paths
 
 
 def main() -> None:
