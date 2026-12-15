@@ -215,11 +215,12 @@ jobs:
       - name: Run core test suite
         env:
           TACH_BASE_REF: ${{ inputs.tach_base_ref }}
+          USE_TACH: ${{ inputs.use_tach }}
         run: |
           echo "--- Running core tests ---"
           mapfile -t ML_IGNORE_ARGS < <(uv run --no-sync python .github/scripts/pytest_marker_selection.py core-ignore-args)
           TACH_ARGS=""
-          if [ "${{ inputs.use_tach }}" = "true" ] && [ -n "$TACH_BASE_REF" ] && [ "$TACH_BASE_REF" != "0000000000000000000000000000000000000000" ]; then
+          if [ "$USE_TACH" = "true" ] && [ -n "$TACH_BASE_REF" ] && [ "$TACH_BASE_REF" != "0000000000000000000000000000000000000000" ]; then
             TACH_ARGS="--tach-base $TACH_BASE_REF"
           fi
           echo "Running core test suite"
@@ -261,6 +262,7 @@ jobs:
       - name: Run ML test suite
         env:
           TACH_BASE_REF: ${{ inputs.tach_base_ref }}
+          USE_TACH: ${{ inputs.use_tach }}
         run: |
           echo "--- Running ML suite: ${{ matrix.suite }} ---"
           SUITE_MARKER=$(uv run --no-sync python .github/scripts/pytest_marker_selection.py suite-marker "${{ matrix.suite }}")
@@ -270,7 +272,7 @@ jobs:
             exit 1
           fi
           TACH_ARGS=""
-          if [ "${{ inputs.use_tach }}" = "true" ] && [ -n "$TACH_BASE_REF" ] && [ "$TACH_BASE_REF" != "0000000000000000000000000000000000000000" ]; then
+          if [ "$USE_TACH" = "true" ] && [ -n "$TACH_BASE_REF" ] && [ "$TACH_BASE_REF" != "0000000000000000000000000000000000000000" ]; then
             TACH_ARGS="--tach-base $TACH_BASE_REF"
           fi
           uv run pytest -v --durations=0 --cov=docling --cov-branch --cov-report=xml --cov-context=test $TACH_ARGS -m "$SUITE_MARKER" "${SUITE_ARGS[@]}"

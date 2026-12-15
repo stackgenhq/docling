@@ -56,7 +56,9 @@ runs:
     - name: Install Python dependencies
       if: ${{ inputs.uv_sync_args != '' }}
       shell: bash
-      run: uv sync ${{ inputs.uv_sync_args }}
+      env:
+        UV_SYNC_ARGS: ${{ inputs.uv_sync_args }}
+      run: uv sync $UV_SYNC_ARGS
 
     - name: Cache models
       if: ${{ inputs.cache_models == 'true' }}
