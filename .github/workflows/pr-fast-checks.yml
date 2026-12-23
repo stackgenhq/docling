@@ -1,7 +1,7 @@
 name: "Run PR Fast Checks"
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, ready_for_review]
 
 concurrency:
@@ -30,7 +30,7 @@ jobs:
 
       # Build the merge result from the event's immutable base/head SHAs.
       # GitHub's refs/pull/<n>/merge ref is mutable and can be regenerated on a
-      # newer base while an older pull_request_target run is still starting.
+      # newer base while an older pull_request run is still starting.
       - name: Build PR merge tree
         id: pr-merge
         env:
